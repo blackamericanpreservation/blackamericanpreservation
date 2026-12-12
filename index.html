@@ -65,6 +65,10 @@ footer .cap{display:block;color:var(--ink);font-size:18px;margin:0 0 6px}
 .hist{margin:0 0 12px;padding:0;list-style:none;font-size:14px;color:var(--mute)}
 .hist li{padding:2px 0}
 .hist b{color:var(--ink);font-weight:700}
+.lead{border:2px solid var(--ink);border-radius:16px;padding:20px 20px 22px;margin:0 0 10px}
+.lead .area{margin:0 0 10px;color:var(--ink)}
+.lead h3{font-size:clamp(26px,7vw,36px);letter-spacing:-.04em}
+.lead p{margin:0 0 12px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -105,10 +109,13 @@ const srcs=list=>(Array.isArray(list)?list:[]).map(s=>link(s&&s.name,s&&s.url,s&
 const ORDER=['Education','Finance and wealth','Business ownership','Crime and justice','Civil rights and injustice','Politics and policy','Advocacy groups'];
 const rank=a=>{const i=ORDER.indexOf(a);return i<0?99:i};
 function groupBy(items){const g={};for(const it of items){const a=(it&&it.area)||'Other';(g[a]=g[a]||[]).push(it)}return Object.keys(g).sort((x,y)=>rank(x)-rank(y)).map(a=>[a,g[a]])}
+function story(e,it){const n=acts.filter(x=>x.follows&&akey(x.follows.date,x.follows.headline)===akey(e.date,it.headline)).length;return (it.summary?'<p>'+esc(it.summary)+'</p>':'')+(n?'<p class="next"><a href="#actions">See what happened next ('+n+' action'+(n===1?'':'s')+')</a></p>':'')+'<p class="src">'+srcs(it.sources)+'</p>'}
 function news(e){
  if(!e)return '<h2>The news</h2><p class="none">The news digest for this week isn\'t posted yet.</p>';
- const items=Array.isArray(e.items)?e.items:[];
- return '<h2>The news</h2><p class="sub">'+items.length+' stor'+(items.length===1?'y':'ies')+' this week</p>'+groupBy(items).map(([a,list])=>'<p class="area cap">'+esc(a)+'</p>'+list.map(it=>{const n=acts.filter(x=>x.follows&&akey(x.follows.date,x.follows.headline)===akey(e.date,it.headline)).length;return '<article><h3>'+esc(it.headline)+'</h3>'+(it.summary?'<p>'+esc(it.summary)+'</p>':'')+(n?'<p class="next"><a href="#actions">See what happened next ('+n+' action'+(n===1?'':'s')+')</a></p>':'')+'<p class="src">'+srcs(it.sources)+'</p></article>'}).join('')).join('');
+ const items=(Array.isArray(e.items)?e.items:[]).filter(x=>x&&x.headline);
+ let li=items.findIndex(x=>x.lead===true);if(li<0&&items.length)li=0;
+ const lead=li>=0?items[li]:null,rest=items.filter((x,k)=>k!==li);
+ return '<h2>The news</h2><p class="sub">'+items.length+' stor'+(items.length===1?'y':'ies')+' this week</p>'+(lead?'<section class="lead" aria-label="Headline"><p class="area cap">Headline'+(lead.area?' · '+esc(lead.area):'')+'</p><h3>'+esc(lead.headline)+'</h3>'+story(e,lead)+'</section>':'')+groupBy(rest).map(([a,list])=>'<p class="area cap">'+esc(a)+'</p>'+list.map(it=>'<article><h3>'+esc(it.headline)+'</h3>'+story(e,it)+'</article>').join('')).join('');
 }
 let weeks={},dates=[],acts=[];
 const tdig=document.getElementById('tdig'),tact=document.getElementById('tact'),digv=document.getElementById('digv'),actv=document.getElementById('actv');
