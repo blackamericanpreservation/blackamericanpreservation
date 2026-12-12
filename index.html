@@ -51,6 +51,16 @@ footer{margin:60px 0 0;padding:24px 0 0;border-top:1px solid var(--line);font-si
 .disc{margin:20px auto 0;max-width:34em;font-size:13px;line-height:1.5}
 .disc p{margin:0 0 10px}
 footer .cap{display:block;color:var(--ink);font-size:18px;margin:0 0 6px}
+.tabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 32px;background:var(--field);border:1px solid var(--line);border-radius:28px}
+.tabs button{font:700 16px/1 "Helvetica Neue",Helvetica,"HN Fallback",Arial,sans-serif;text-transform:uppercase;letter-spacing:-.02em;color:var(--mute);background:transparent;border:0;border-radius:22px;min-height:44px;padding:0 22px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tabs button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.kind{display:inline-block;font-size:12px;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:3px 10px;margin:0 0 10px}
+.when{font-size:14px;color:var(--mute);margin:0 0 12px}
+.fol{font-size:14px;color:var(--mute);margin:0 0 10px}
+.fol a,.next a{color:var(--ink);text-underline-offset:3px}
+.next{font-size:14px;margin:0 0 10px}
+#actv h2:first-child{margin-top:0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -58,6 +68,8 @@ footer .cap{display:block;color:var(--ink);font-size:18px;margin:0 0 6px}
 <main>
 <h1>Black American Preservation</h1>
 <p class="lede">Each Sunday: the week's major news on Black America and the latest official numbers, with every source linked.</p>
+<div class="tabs" role="tablist" aria-label="Sections"><button role="tab" id="tdig" aria-controls="digv" aria-selected="true">Digests</button><button role="tab" id="tact" aria-controls="actv" aria-selected="false" tabindex="-1">Actions</button></div>
+<div id="digv" role="tabpanel" aria-labelledby="tdig">
 <div class="pick" id="pick" hidden>
 <label for="wk">Pick a week</label>
 <select id="wk"></select>
@@ -68,7 +80,9 @@ footer .cap{display:block;color:var(--ink);font-size:18px;margin:0 0 6px}
 <p class="sub" id="archsub"></p>
 <ol id="archlist"></ol>
 </section>
-<footer><span class="cap">Black American Preservation</span>News items are checked against at least two outlets. Figures come from official data releases.<div class="disc"><p>Black American Preservation shares weekly summaries of news and public data about Black Americans for informational and educational purposes only. Nothing here is legal, financial or professional advice.</p><p>Every item links to its original source. Summaries are checked against those sources, but errors can happen. Always rely on the original source.</p><p>Links to news outlets, agencies and organizations are not endorsements, and this site is not affiliated with them. All rights to linked content belong to their owners.</p></div></footer>
+</div>
+<div id="actv" role="tabpanel" aria-labelledby="tact" aria-live="polite" hidden></div>
+<footer><span class="cap">Black American Preservation</span>News items and actions are checked against at least two outlets. Figures come from official data releases.<div class="disc"><p>Black American Preservation shares weekly summaries of news and public data about Black Americans for informational and educational purposes only. Nothing here is legal, financial or professional advice.</p><p>Every item links to its original source. Summaries are checked against those sources, but errors can happen. Always rely on the original source.</p><p>Links to news outlets, agencies and organizations are not endorsements, and this site is not affiliated with them. All rights to linked content belong to their owners.</p></div></footer>
 </main>
 <script>
 {
@@ -89,14 +103,42 @@ function groupBy(items){const g={};for(const it of items){const a=(it&&it.area)|
 function news(e){
  if(!e)return '<h2>The news</h2><p class="none">The news digest for this week isn\'t posted yet.</p>';
  const items=Array.isArray(e.items)?e.items:[];
- return '<h2>The news</h2><p class="sub">'+items.length+' stor'+(items.length===1?'y':'ies')+' this week</p>'+groupBy(items).map(([a,list])=>'<p class="area cap">'+esc(a)+'</p>'+list.map(it=>'<article><h3>'+esc(it.headline)+'</h3>'+(it.summary?'<p>'+esc(it.summary)+'</p>':'')+'<p class="src">'+srcs(it.sources)+'</p></article>').join('')).join('');
+ return '<h2>The news</h2><p class="sub">'+items.length+' stor'+(items.length===1?'y':'ies')+' this week</p>'+groupBy(items).map(([a,list])=>'<p class="area cap">'+esc(a)+'</p>'+list.map(it=>{const n=acts.filter(x=>x.follows&&akey(x.follows.date,x.follows.headline)===akey(e.date,it.headline)).length;return '<article><h3>'+esc(it.headline)+'</h3>'+(it.summary?'<p>'+esc(it.summary)+'</p>':'')+(n?'<p class="next"><a href="#actions">See what happened next ('+n+' action'+(n===1?'':'s')+')</a></p>':'')+'<p class="src">'+srcs(it.sources)+'</p></article>'}).join('')).join('');
 }
 function stats(e){
  if(!e)return '<h2>The numbers</h2><p class="none">The stats digest for this week isn\'t posted yet.</p>';
  const items=Array.isArray(e.items)?e.items:[];
  return '<h2>The numbers</h2><p class="sub">'+items.length+' figure'+(items.length===1?'':'s')+' this week</p>'+groupBy(items).map(([a,list])=>'<p class="area cap">'+esc(a)+'</p>'+list.map(it=>{const s=it.source||{};const f=[['Before',(it.prior||'')+(it.prior_period?' ('+it.prior_period+')':'')],['Change',it.change],['Compared with',it.comparison]].filter(x=>x[1]);return '<article><h3>'+esc(it.measure)+'</h3><p class="big">'+esc(it.latest)+'</p>'+(it.latest_period?'<p class="per">'+esc(it.latest_period)+'</p>':'')+(f.length?'<ul class="facts">'+f.map(x=>'<li><b>'+esc(x[0])+'</b>'+esc(x[1])+'</li>').join('')+'</ul>':'')+(it.note?'<p>'+esc(it.note)+'</p>':'')+'<p class="src">'+link(s.name,s.url,s.released?'released '+(okDate(s.released)?shortDate(s.released):s.released):'')+'</p></article>'}).join('')).join('');
 }
-let weeks={},dates=[];
+let weeks={},dates=[],acts=[];
+const tdig=document.getElementById('tdig'),tact=document.getElementById('tact'),digv=document.getElementById('digv'),actv=document.getElementById('actv');
+const akey=(d,h)=>d+'|'+String(h||'').trim().toLowerCase();
+function follows(f){
+ if(!f||!f.headline)return '';
+ const d=okDate(f.date)?f.date:'';
+ const wk=d?' (week of '+longDate(d)+')':'';
+ return '<p class="fol">Follows: '+(d&&weeks[d]?'<a href="#week-'+d+'">'+esc(f.headline)+'</a>'+wk:esc(f.headline)+wk)+'</p>';
+}
+function actions(){
+ if(!acts.length)return '<h2>Actions</h2><div class="empty"><h2>No actions yet</h2><p>When a story from the digests leads to a court ruling, a new law, a settlement, an agency step or a group\'s response, it is listed here with its sources and a link back to the original story.</p></div>';
+ return '<h2>Actions</h2><p class="sub">What happened next on stories from the digests · '+acts.length+' action'+(acts.length===1?'':'s')+'</p>'+acts.map(it=>{
+  const ad=okDate(it.action_date)?longDate(it.action_date):esc(it.action_date||'');
+  const when=[ad,it.actor?'by '+esc(it.actor):''].filter(Boolean).join(' · ');
+  return '<article>'+(it.type?'<span class="kind cap">'+esc(it.type)+'</span>':'')+(it.area?'<p class="area cap" style="margin:0 0 8px">'+esc(it.area)+'</p>':'')+'<h3>'+esc(it.headline)+'</h3>'+(when?'<p class="when">'+when+'</p>':'')+(it.summary?'<p>'+esc(it.summary)+'</p>':'')+follows(it.follows)+'<p class="src">'+srcs(it.sources)+'</p></article>'}).join('');
+}
+function tab(name,focus){
+ const a=name==='actions';
+ tdig.setAttribute('aria-selected',String(!a));tact.setAttribute('aria-selected',String(a));
+ tdig.tabIndex=a?-1:0;tact.tabIndex=a?0:-1;
+ digv.hidden=a;actv.hidden=!a;
+ if(a){actv.innerHTML=actions();if(location.hash!=='#actions'){try{history.replaceState(null,'','#actions')}catch(e){}}}
+ else if(dates.length){const d=sel.value||dates[0];if(location.hash!=='#week-'+d){try{history.replaceState(null,'','#week-'+d)}catch(e){}}}
+ else if(location.hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+ if(focus)(a?tact:tdig).focus();
+}
+tdig.addEventListener('click',()=>tab('digests'));
+tact.addEventListener('click',()=>tab('actions'));
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();tab(tact.getAttribute('aria-selected')==='true'?'digests':'actions',true)}});
 function count(w){const n=w.news&&Array.isArray(w.news.items)?w.news.items.length:0,s=w.stats&&Array.isArray(w.stats.items)?w.stats.items.length:0;return [w.news?n+' stor'+(n===1?'y':'ies'):'',w.stats?s+' figure'+(s===1?'':'s'):''].filter(Boolean).join(' · ')}
 function archive(cur){
  arch.hidden=false;
@@ -120,17 +162,21 @@ function empty(){
 function load(data){
  const list=data&&Array.isArray(data.entries)?data.entries:[];
  weeks={};
+ acts=[];const seenA={};
+ for(const e of list){if(e&&e.kind==='actions'&&okDate(e.date)&&!seenA[e.date]&&Array.isArray(e.items)){seenA[e.date]=1;for(const it of e.items)if(it&&it.headline)acts.push(Object.assign({},it,{_d:e.date}))}}
+ acts.sort((x,y)=>{const a=(okDate(x.action_date)?x.action_date:x._d),b=(okDate(y.action_date)?y.action_date:y._d);return a<b?1:a>b?-1:(x._d<y._d?1:x._d>y._d?-1:0)});
  for(const e of list){if(!e||!okDate(e.date)||(e.kind!=='news'&&e.kind!=='stats'))continue;const w=weeks[e.date]=weeks[e.date]||{};if(!w[e.kind])w[e.kind]=e}
  dates=Object.keys(weeks).sort().reverse();
- if(!dates.length){pick.hidden=true;empty();arch.hidden=false;archsub.textContent='Past weeks will be listed here.';archlist.innerHTML='';return}
+ if(!dates.length){pick.hidden=true;empty();arch.hidden=false;archsub.textContent='Past weeks will be listed here.';archlist.innerHTML='';if(location.hash==='#actions')tab('actions');return}
  sel.innerHTML=dates.map(d=>'<option value="'+d+'">Week of '+longDate(d)+'</option>').join('');
  pick.hidden=false;
- const h=(location.hash||'').replace(/^#week-/,'');
+ const wantA=location.hash==='#actions',h=(location.hash||'').replace(/^#week-/,'');
  const d=weeks[h]?h:dates[0];sel.value=d;show(d);
+ tab(wantA?'actions':'digests');
 }
 sel.addEventListener('change',()=>show(sel.value));
-addEventListener('hashchange',()=>{const h=(location.hash||'').replace(/^#week-/,'');if(weeks[h]&&sel.value!==h){sel.value=h;show(h,true)}});
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#week-"]');if(!a)return;const d=a.getAttribute('href').slice(6);if(!weeks[d])return;e.preventDefault();sel.value=d;show(d,true)});
+addEventListener('hashchange',()=>{if(location.hash==='#actions'){tab('actions');return}const h=(location.hash||'').replace(/^#week-/,'');if(weeks[h]){tab('digests');if(sel.value!==h){sel.value=h;show(h,true)}}});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('a[href="#actions"]');if(t){e.preventDefault();tab('actions');try{document.querySelector('.tabs').scrollIntoView({block:'start'})}catch(x){}return}const a=e.target.closest&&e.target.closest('a[href^="#week-"]');if(!a)return;const d=a.getAttribute('href').slice(6);if(!weeks[d])return;e.preventDefault();sel.value=d;show(d);tab('digests');try{document.querySelector('.tabs').scrollIntoView({block:'start'})}catch(x){}});
 const timer=setTimeout(()=>{out.innerHTML='<p class="none">The digests are taking a while to load. Try again in a minute.</p>'},12000);
 fetch('digests.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{clearTimeout(timer);load(d)}).catch(()=>{clearTimeout(timer);out.innerHTML='<p class="none">The digests couldn\'t be loaded right now. Try again in a minute.</p>'});
 }
