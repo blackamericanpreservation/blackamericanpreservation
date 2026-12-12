@@ -120,7 +120,7 @@ function follows(f){
  return '<p class="fol">Follows: '+(d&&weeks[d]?'<a href="#week-'+d+'">'+esc(f.headline)+'</a>'+wk:esc(f.headline)+wk)+'</p>';
 }
 function actions(){
- if(!acts.length)return '<h2>Actions</h2><div class="empty"><h2>No actions yet</h2><p>When a story from the digests leads to a court ruling, a new law, a settlement, an agency step or a group\'s response, it is listed here with its sources and a link back to the original story.</p></div>';
+ if(!acts.length)return '<h2>Actions</h2><div class="empty"><h2>No actions yet</h2></div>';
  return '<h2>Actions</h2><p class="sub">What happened next on stories from the digests · '+acts.length+' action'+(acts.length===1?'':'s')+'</p>'+acts.map(it=>{
   const ad=okDate(it.action_date)?longDate(it.action_date):esc(it.action_date||'');
   const when=[ad,it.actor?'by '+esc(it.actor):''].filter(Boolean).join(' · ');
